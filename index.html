@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Практична робота ДО-02: Конструктор ділового листування</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .option-card {
+      transition: all 0.16s ease-in-out;
+    }
+    .option-card:hover:not(.disabled-option) {
+      border-color: #2563eb;
+      background-color: #eff6ff;
+    }
+    .option-selected {
+      border-color: #1d4ed8 !important;
+      background-color: #eff6ff !important;
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.18);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Шапка застосунку -->
+  <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold text-blue-300 uppercase tracking-wider mb-2">
+        <span>Інформатика • 10–11 класи</span>
+        <span>•</span>
+        <span>Основи електронного документообігу</span>
+      </div>
+      <h1 class="text-xl sm:text-3xl font-extrabold leading-tight">
+        Практична робота (ДО-02): Стиль ділового листування та структура тексту
+      </h1>
+      <p class="mt-2 text-sm sm:text-base text-slate-300 max-w-3xl">
+        Сконструюйте відредагований службовий лист, електронний лист-запит та лист-відповідь. Після натискання кнопки «Готово» відкриється форма реєстрації для формування сертифіката та надсилання результату вчителю.
+      </p>
+    </div>
+  </header>
+
+  <!-- Основний контейнер -->
+  <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 flex-grow">
+
+    <!-- Повідомлення про помилку чи статус -->
+    <div id="message-box" role="alert" class="hidden rounded-xl border p-4 text-sm font-medium shadow-sm"></div>
+
+    <!-- Контейнер для 3 інтерактивних блоків завдань -->
+    <div id="tasks-container" class="space-y-6"></div>
+
+    <!-- Живий попередній перегляд зібраних текстів у реальному часі -->
+    <section id="live-preview-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Демонстрація зібраних документів</span>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">Сконструйовані учнем тексти (перевірте перед завершенням)</h2>
+        </div>
+        <span class="text-xs text-slate-500">Оновлюється автоматично під час вибору варіантів</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs sm:text-sm">
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col">
+          <div class="font-bold text-slate-800 border-b border-slate-200 pb-2 mb-2.5">1. Відредагований лист</div>
+          <div id="live-preview-block1" class="space-y-2 text-slate-700 leading-relaxed flex-grow"></div>
+        </div>
+        <div class="rounded-xl border border-blue-200 bg-blue-50/30 p-4 flex flex-col">
+          <div class="font-bold text-blue-950 border-b border-blue-200/70 pb-2 mb-2.5">2. Електронний лист-запит</div>
+          <div id="live-preview-block2" class="space-y-2 text-slate-700 leading-relaxed flex-grow"></div>
+        </div>
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/30 p-4 flex flex-col">
+          <div class="font-bold text-emerald-950 border-b border-emerald-200/70 pb-2 mb-2.5">3. Електронний лист-відповідь</div>
+          <div id="live-preview-block3" class="space-y-2 text-slate-700 leading-relaxed flex-grow"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Панель керування перевіркою -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="text-sm text-slate-600 text-center sm:text-left">
+        <span id="progress-counter" class="font-bold text-slate-900">Обрано елементів: 0 із 12</span>
+        <p class="text-xs text-slate-500 mt-0.5">Завершіть усі 12 виборів і натисніть «Готово», щоб ввести дані для сертифіката.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
+        <button
+          type="button"
+          id="btn-reset"
+          class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 active:bg-slate-100 transition cursor-pointer"
+        >
+          Пройти заново / Оновити варіанти
+        </button>
+        <button
+          type="button"
+          id="btn-submit"
+          class="px-6 py-2.5 rounded-xl bg-blue-700 text-white text-sm font-bold shadow-sm hover:bg-blue-800 active:bg-blue-900 transition cursor-pointer"
+        >
+          Готово — Перевірити та оформити сертифікат
+        </button>
+      </div>
+    </section>
+
+    <!-- Вікно реєстрації учня та пошти вчителя ПІСЛЯ натискання «Готово» -->
+    <section id="registration-modal-section" class="hidden bg-white rounded-2xl border-2 border-blue-700 shadow-lg p-5 sm:p-7">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-700">Крок перед формуванням сертифіката</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">
+            Реєстраційні дані для сертифіката та надсилання вчителю
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            Вкажіть клас/групу, прізвище та ім’я учня/учениці, а за потреби — оберіть адресата-вчителя зі списку для надсилання результату.
+          </p>
+        </div>
+        <span class="text-xs font-semibold text-blue-900 bg-blue-50 border border-blue-200 px-3 py-1 rounded-full shrink-0">
+          Обов’язкові поля *
+        </span>
+      </div>
+
+      <div id="registration-error-box" role="alert" class="hidden mb-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs sm:text-sm font-medium text-rose-900"></div>
+
+      <form id="registration-form" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label for="input-student-group" class="block text-sm font-semibold text-slate-800 mb-1.5">
+            Клас / навчальна група *
+          </label>
+          <input
+            type="text"
+            id="input-student-group"
+            placeholder="Наприклад: 10-В"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition"
+          />
+        </div>
+
+        <div>
+          <label for="input-student-name" class="block text-sm font-semibold text-slate-800 mb-1.5">
+            Прізвище та ім’я учня / учениці *
+          </label>
+          <input
+            type="text"
+            id="input-student-name"
+            placeholder="Наприклад: Школяр Іван"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition"
+          />
+        </div>
+
+        <div>
+          <label for="input-teacher-email" class="block text-sm font-semibold text-slate-800 mb-1.5">
+            Адресат (учитель)
+          </label>
+          <select
+            id="input-teacher-email"
+            name="teacherEmail"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition"
+          >
+            <option value="">— Оберіть учителя (необов’язково для перегляду) —</option>
+            <option value="valky.liceum.110@gmail.com">Сосновцев Олександр Олексійович (valky.liceum.110@gmail.com)</option>
+            <option value="kotelevecz76@gmail.com">Котелевець Надія Андріївна</option>
+            <option value="vlad.ovcharenko.tech.111@gmail.com">Овчаренко Владислав Вячеславович</option>
+            <option value="inform.fizik2022@gmail.com">Козарь Андрій Вікторович</option>
+            <option value="valky.liceum.109@gmail.com">Цікало Тетяна Олексіївна</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-3 pt-2 flex flex-wrap items-center justify-end gap-3">
+          <button
+            type="submit"
+            id="btn-generate-certificate"
+            class="px-6 py-2.5 rounded-xl bg-blue-700 text-white text-sm font-bold shadow-sm hover:bg-blue-800 active:bg-blue-900 transition cursor-pointer"
+          >
+            Сформувати сертифікат та показати результати
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Секція результатів, еталонних текстів і сертифіката (прихована до підтвердження реєстрації) -->
+    <section id="results-section" class="hidden space-y-6">
+
+      <!-- Зведена картка аналізу -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-700">Аналіз виконання роботи</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Результати перевірки та детальний розбір помилок</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Нижче наведено розбір кожної допущеної помилки та порівняння з еталонними зразками документів.
+            </p>
+          </div>
+          <div class="flex items-center gap-4 bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3.5 self-start">
+            <div class="text-center">
+              <div class="text-xs font-semibold text-slate-500 uppercase">Оцінка</div>
+              <div id="summary-grade" class="text-3xl font-extrabold text-blue-800">12 / 12</div>
+            </div>
+            <div class="h-10 w-px bg-slate-200"></div>
+            <div>
+              <div id="summary-level" class="text-sm font-bold text-slate-900">Високий рівень</div>
+              <div id="summary-percent" class="text-xs text-slate-500">100% правильних рішень</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Зведений детальний розбір кожної помилки учня -->
+        <div id="mistakes-review-wrapper" class="mt-6"></div>
+
+        <!-- Зібрані еталонні тексти -->
+        <div class="mt-6">
+          <h3 class="text-base font-bold text-slate-900 mb-3">Еталонні зразки сконструйованих документів:</h3>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs sm:text-sm">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div class="font-bold text-blue-950 border-b border-slate-200 pb-2 mb-2">1. Відредагований службовий лист</div>
+              <p class="text-slate-700 leading-relaxed">
+                Добрий день, шановні організатори! У зв’язку з підготовкою учнівської команди до участі в хакатоні просимо надати уточнену інформацію. Просимо надіслати: 1) програму та розклад заходу у форматі PDF; 2) вимоги до кількісного складу команди. Відповідь просимо надіслати до 16.12.2026. Заздалегідь дякуємо за співпрацю.
+              </p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div class="font-bold text-blue-950 border-b border-slate-200 pb-2 mb-2">2. Електронний лист-запит</div>
+              <p class="text-slate-700 leading-relaxed">
+                <strong>Тема:</strong> Запит щодо участі учнів 11 класу в обласному хакатоні з цифрової грамотності<br /><br />
+                У зв’язку з формуванням команди закладу освіти для участі в обласному хакатоні з цифрової грамотності звертаємося до Вас із проханням надати роз’яснення. Просимо поінформувати про: 1) граничний строк подання заявки; 2) вимоги до складу команди; 3) формат проведення заходу. Відповідь просимо надіслати до 16.12.2026.<br /><br />
+                З повагою, Олександр Коваленко, координатор команди 11-А класу Ліцею № 1, тел.: +38 (000) 000-00-00
+              </p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div class="font-bold text-blue-950 border-b border-slate-200 pb-2 mb-2">3. Електронний лист-відповідь</div>
+              <p class="text-slate-700 leading-relaxed">
+                <strong>Тема:</strong> Re: Запит щодо участі учнів 11 класу в обласному хакатоні з цифрової грамотності<br /><br />
+                Шановний Олександре Олексійовичу! У відповідь на Ваш запит від 13.12.2026 повідомляємо необхідну інформацію: 1) заявки приймаються до 18.12.2026 включно; 2) склад команди — до 4 учнів та 1 керівник; 3) відбірковий етап відбудеться в онлайн-форматі. Детальну програму заходу додаємо у вкладенні (файл Programa_Hakaton_2026.pdf). З повагою, оргкомітет заходу.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Вікно сертифіката та надсилання вчителю -->
+      <div id="certificate-panel" class="space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">Сертифікат про виконання практичної роботи</h2>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-sm">
+              <label for="cert-teacher-email" class="text-xs font-semibold text-slate-600 shrink-0">
+                Адресат:
+              </label>
+              <select
+                id="cert-teacher-email"
+                aria-label="Швидкий вибір адресата-вчителя"
+                class="bg-transparent text-xs sm:text-sm font-medium text-slate-800 focus:outline-none max-w-[240px] sm:max-w-[290px] cursor-pointer"
+              >
+                <option value="">— Оберіть учителя —</option>
+                <option value="valky.liceum.110@gmail.com">Сосновцев О. О. (valky.liceum.110@gmail.com)</option>
+                <option value="kotelevecz76@gmail.com">Котелевець Н. А.</option>
+                <option value="vlad.ovcharenko.tech.111@gmail.com">Овчаренко В. В.</option>
+                <option value="inform.fizik2022@gmail.com">Козарь А. В.</option>
+                <option value="valky.liceum.109@gmail.com">Цікало Т. О.</option>
+              </select>
+            </div>
+            <button
+              type="button"
+              id="btn-send-teacher"
+              class="px-5 py-2 rounded-xl bg-blue-700 text-white text-xs sm:text-sm font-bold hover:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer shadow-sm"
+            >
+              Надіслати результат вчителю
+            </button>
+          </div>
+        </div>
+
+        <!-- Помітний інформаційний банер статусу відправлення листа -->
+        <div
+          id="send-status-banner"
+          role="status"
+          aria-live="polite"
+          class="hidden sticky top-3 z-30 rounded-xl border p-4 text-xs sm:text-sm font-semibold shadow-md"
+        ></div>
+
+        <!-- Візуальний бланк сертифіката (використовується для формування вкладення при надсиланні) -->
+        <div
+          id="certificate-card"
+          class="bg-white rounded-2xl border-4 border-double border-blue-900 shadow-lg p-6 sm:p-10 relative overflow-hidden"
+        >
+          <div class="mb-5">
+            <canvas
+              id="certificate-canvas"
+              width="1200"
+              height="820"
+              class="w-full h-auto rounded-xl border border-slate-200 shadow-sm bg-white"
+            ></canvas>
+          </div>
+
+          <div class="border border-slate-300 rounded-xl p-5 sm:p-8 relative z-10">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b-2 border-blue-900 pb-5">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-widest text-blue-800">
+                  Освітній курс «Основи електронного документообігу» • 10–11 класи
+                </div>
+                <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight mt-1">
+                  СЕРТИФІКАТ
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-600 font-medium">
+                  про виконання практичної роботи за кодом уроку <strong>ДО-02</strong>
+                </p>
+              </div>
+              <div class="bg-blue-950 text-white rounded-xl px-5 py-3 text-center self-start">
+                <div class="text-[11px] uppercase tracking-wider text-blue-200 font-semibold">Підсумковий бал</div>
+                <div id="cert-score" class="text-2xl sm:text-3xl font-extrabold">12 / 12</div>
+                <div id="cert-level-badge" class="text-[11px] text-amber-300 font-semibold mt-0.5">Високий рівень</div>
+              </div>
+            </div>
+
+            <div class="my-6 text-center sm:text-left">
+              <p class="text-xs sm:text-sm uppercase tracking-wider text-slate-500 font-semibold">Цим засвідчується, що</p>
+              <div id="cert-student-name" class="text-xl sm:text-2xl font-extrabold text-blue-950 mt-1">
+                Прізвище Ім’я
+              </div>
+              <p class="text-sm text-slate-700 mt-1">
+                учень / учениця <strong id="cert-student-class">10-В</strong> класу / групи, успішно виконав(-ла) інтерактивну практичну роботу з теми:
+                <span class="font-semibold text-slate-900">«Стиль ділового листування. Логічні елементи тексту та порядок його викладення»</span>.
+              </p>
+            </div>
+
+            <!-- Розшифровка результатів за критеріями -->
+            <div class="mt-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2.5">
+                Розшифровка результатів за освітніми напрямами (очікувані результати ДО-02):
+              </div>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                  <thead>
+                    <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
+                      <th class="py-2.5 px-3.5 font-bold">Напрям / модуль практичної роботи</th>
+                      <th class="py-2.5 px-3.5 font-bold text-center">Бали</th>
+                      <th class="py-2.5 px-3.5 font-bold">Рівень сформованості навички</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cert-breakdown-body" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Нижній колонтитул сертифіката -->
+            <div class="mt-6 pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-500">
+              <div>
+                <span>Дата формування: <strong id="cert-date" class="text-slate-700">15.12.2026</strong></span>
+                <span class="mx-2">•</span>
+                <span>Код перевірки: <strong id="cert-code" class="font-mono text-slate-700">DO02-0000</strong></span>
+              </div>
+              <div class="text-slate-600 font-medium">
+                Узгоджено з вимогами чинних стандартів України
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 text-center text-xs text-slate-500">
+    Навчальний інтерактивний модуль до курсу «Основи електронного документообігу» (Урок ДО-02)
+  </footer>
+
+  <script>
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx_BPuEsDq2acZz-Wx314ERO6j-Qtw06-2kk6RuHnYdgjlqkYyFrCGguAtt7nBiJvKCzw/exec";
+    const WORK_CODE = "ДО-02";
+    const MAX_TOTAL_BYTES = 15 * 1024 * 1024;
+    const TEACHER_EMAIL_STORAGE_KEY = "do02_teacher_email";
+    const ALLOWED_TEACHER_EMAILS = [
+      "valky.liceum.110@gmail.com",
+      "kotelevecz76@gmail.com",
+      "vlad.ovcharenko.tech.111@gmail.com",
+      "inform.fizik2022@gmail.com",
+      "valky.liceum.109@gmail.com"
+    ];
+
+    const TASKS_DATA = [
+      {
+        id: 'block1',
+        number: 1,
+        title: 'Блок 1. Конструктор редагування ділового тексту',
+        shortTitle: '1. Редагування тексту в офіційно-діловий стиль',
+        maxPoints: 4,
+        description: 'Прочитайте вихідний лист із розмовними висловами та зайвою емоційністю. Оберіть для кожного з 4 сегментів коректне формулювання в офіційно-діловому стилі.',
+        sourceBoxTitle: 'Вихідний текст із помилками (потребує редагування):',
+        sourceText: '«Привіт! Киньте, будь ласка, пдфку з розкладом хакатону, бо нічого не зрозуміло. Нам треба дуже-дуже швидко, бо завтра вже реєстрація закривається! І ще скажіть, скільки людей може бути в команді. Відповідь чекаємо ще вчора!»',
+        questions: [
+          {
+            id: 'b1_q1',
+            label: '1.1. Ввічливе звертання до адресата',
+            options: [
+              {
+                id: 'opt_b1_q1_1',
+                text: 'Привіт!',
+                feedback: 'Помилка стилю: «Привіт!» — неформальне вітання для дружньої розмови, не придатне для ділового звернення до організаторів.'
+              },
+              {
+                id: 'opt_b1_q1_2',
+                text: 'Добрий день, шановні організатори!',
+                isCorrect: true,
+                feedback: 'Правильно! Звертання «Добрий день, шановні організатори!» є ввічливим, точним за адресатом і нейтральним за стилем.'
+              },
+              {
+                id: 'opt_b1_q1_3',
+                text: 'Добрий день, шановні учасники заходу!',
+                feedback: 'Помилка адресації: лист спрямовано до організаторів заходу, а не до інших учасників.'
+              },
+              {
+                id: 'opt_b1_q1_4',
+                text: 'Шановні організатори зазначеного вище заходу, вітаємо Вас!',
+                feedback: 'Помилка стилю (зайва канцелярщина): зворот «зазначеного вище» ускладнює речення без потреби.'
+              }
+            ]
+          },
+          {
+            id: 'b1_q2',
+            label: '1.2. Підстава та мета звернення',
+            options: [
+              {
+                id: 'opt_b1_q2_1',
+                text: 'Нам треба дуже-дуже швидко, бо завтра реєстрація закривається і нічого не зрозуміло!',
+                feedback: 'Помилка стилю та точності: емоційний повтор «дуже-дуже», знак оклику і розмовне «нічого не зрозуміло» не формулюють ділової підстави.'
+              },
+              {
+                id: 'opt_b1_q2_2',
+                text: 'У зв’язку з підготовкою учнівської команди до участі в хакатоні просимо надати уточнену інформацію.',
+                isCorrect: true,
+                feedback: 'Правильно! Чітко вказано підставу (підготовка команди до хакатону) та мету звернення в нейтральному діловому стилі.'
+              },
+              {
+                id: 'opt_b1_q2_3',
+                text: 'У зв’язку з проведенням хакатону просимо надати інформацію щодо участі учнівської команди.',
+                feedback: 'Неточна підстава: звернення зумовлене підготовкою команди до участі, а не самим фактом проведення заходу.'
+              },
+              {
+                id: 'opt_b1_q2_4',
+                text: 'У зв’язку з незрозумілими умовами участі в хакатоні просимо надати додаткові роз’яснення.',
+                feedback: 'Помилка нейтральності: оцінне «незрозумілими умовами» звучить як закид, а не як об’єктивна ділова підстава.'
+              }
+            ]
+          },
+          {
+            id: 'b1_q3',
+            label: '1.3. Перелік питань (точність і нумерація)',
+            options: [
+              {
+                id: 'opt_b1_q3_1',
+                text: 'Киньте, будь ласка, пдфку з розкладом і скажіть, скільки людей може бути в команді.',
+                feedback: 'Помилка лексики: розмовні та сленгові слова («киньте», «пдфку») не відповідають офіційно-діловому стилю.'
+              },
+              {
+                id: 'opt_b1_q3_2',
+                text: 'Просимо надіслати: 1) програму та розклад заходу у форматі PDF; 2) вимоги до кількісного складу команди.',
+                isCorrect: true,
+                feedback: 'Правильно! Точно вказано формат файлу (PDF), збережено обидва пункти запиту та оформлено їх зручним нумерованим списком.'
+              },
+              {
+                id: 'opt_b1_q3_3',
+                text: 'Просимо надіслати: 1) програму заходу у форматі PDF; 2) список учасників попередніх етапів.',
+                feedback: 'Помилка змісту: пропущено розклад і замінено вимогу до кількісного складу команди на інший документ.'
+              },
+              {
+                id: 'opt_b1_q3_4',
+                text: 'Просимо надіслати: 1) розклад заходу в електронному вигляді; 2) загальні відомості про команди.',
+                feedback: 'Помилка конкретності: замість чіткого формату PDF вказано нечітке «в електронному вигляді», а вимоги до складу замінено на «загальні відомості».'
+              }
+            ]
+          },
+          {
+            id: 'b1_q4',
+            label: '1.4. Строк відповіді та ввічливе завершення',
+            options: [
+              {
+                id: 'opt_b1_q4_1',
+                text: 'Відповідь чекаємо ще вчора!',
+                feedback: 'Помилка точності та етикету: вислів «ще вчора!» є іронічним і не вказує реальної дати, до якої потрібна відповідь.'
+              },
+              {
+                id: 'opt_b1_q4_2',
+                text: 'Відповідь просимо надіслати до 16.12.2026. Заздалегідь дякуємо за співпрацю.',
+                isCorrect: true,
+                feedback: 'Правильно! Зазначено конкретну дату («до 16.12.2026») та подано коректну формулу ввічливого завершення.'
+              },
+              {
+                id: 'opt_b1_q4_3',
+                text: 'Відповідь просимо надіслати якомога швидше до завершення реєстрації. Дякуємо за увагу.',
+                feedback: 'Помилка точності: не вказано конкретної дати, а «якомога швидше» не задає чіткого строку.'
+              },
+              {
+                id: 'opt_b1_q4_4',
+                text: 'Будемо вдячні за відповідь до 16.12.2026, якщо буде така можливість. Гарного дня!',
+                feedback: 'Помилка ділового тону: умовна вставка «якщо буде така можливість» послаблює запит, а «Гарного дня!» має побутовий відтінок.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'block2',
+        number: 2,
+        title: 'Блок 2. Конструктор ділового електронного листа-запиту',
+        shortTitle: '2. Складання електронного листа-запиту',
+        maxPoints: 4,
+        description: 'Сконструюйте електронний лист-запит до оргкомітету обласного хакатону: змістовну тему, логічний вступ, чіткий перелік питань зі строком і повний контактний підпис.',
+        sourceBoxTitle: 'Макет електронного листа-запиту (оберіть елементи):',
+        sourceText: 'Завдання: заповнити тему, вступ, основну частину та підпис координатора команди 11-А класу Ліцею № 1 (очікуваний строк відповіді — до 16.12.2026).',
+        questions: [
+          {
+            id: 'b2_q1',
+            label: '2.1. Поле «Тема листа»',
+            options: [
+              {
+                id: 'opt_b2_q1_1',
+                text: 'ТЕРМІНОВО!!! ПИТАННЯ ПО ХАКАТОНУ',
+                feedback: 'Помилка етикету електронної пошти: суцільні ВЕЛИКІ ЛІТЕРИ (КАПС) і три знаки оклику неприйнятні в діловій темі листа.'
+              },
+              {
+                id: 'opt_b2_q1_2',
+                text: 'Запит щодо участі учнів 11 класу в обласному хакатоні з цифрової грамотності',
+                isCorrect: true,
+                feedback: 'Правильно! Тема коротка, змістовна, написана без КАПСУ й знаків оклику та точно передає суть звернення.'
+              },
+              {
+                id: 'opt_b2_q1_3',
+                text: 'Інформація щодо проведення обласного хакатону з цифрової грамотності',
+                feedback: 'Помилка інформативності: формулювання нагадує інформаційне повідомлення, а не запит щодо участі учнів 11 класу.'
+              },
+              {
+                id: 'opt_b2_q1_4',
+                text: 'Просимо надіслати програму, вимоги до команди та формат обласного хакатону',
+                feedback: 'Помилка оформлення поля «Тема»: перенесено повне прохання з основного тексту замість стислого заголовка.'
+              }
+            ]
+          },
+          {
+            id: 'b2_q2',
+            label: '2.2. Вступ (підстава звернення)',
+            options: [
+              {
+                id: 'opt_b2_q2_1',
+                text: 'У зв’язку з тим, що учні 11 класу вирішили взяти участь у хакатоні, просимо надіслати відповідь до 16.12.2026.',
+                feedback: 'Помилка структури й стилю: побутове формулювання та перенесення строку відповіді у вступ порушують логіку тексту.'
+              },
+              {
+                id: 'opt_b2_q2_2',
+                text: 'У зв’язку з формуванням команди закладу освіти для участі в обласному хакатоні з цифрової грамотності звертаємося до Вас із проханням надати роз’яснення.',
+                isCorrect: true,
+                feedback: 'Правильно! Вступ точно пояснює підставу звернення — формування команди закладу освіти для участі в хакатоні.'
+              },
+              {
+                id: 'opt_b2_q2_3',
+                text: 'У зв’язку з організацією обласного хакатону з цифрової грамотності звертаємося до Вас із проханням уточнити умови участі команди.',
+                feedback: 'Помилка логіки: організатори заходу не запитують умови участі команди такою фразою.'
+              },
+              {
+                id: 'opt_b2_q2_4',
+                text: 'У зв’язку з проведенням обласного хакатону звертаємося до Вас із проханням надати інформацію.',
+                feedback: 'Неповна підстава: не вказано конкретну причину звернення — формування команди закладу освіти.'
+              }
+            ]
+          },
+          {
+            id: 'b2_q3',
+            label: '2.3. Основна частина (запитання та строк відповіді)',
+            options: [
+              {
+                id: 'opt_b2_q3_1',
+                text: 'Просимо поінформувати про граничний строк подання заявки, вимоги до складу команди та формат проведення обласного хакатону.',
+                feedback: 'Помилка структури й точності: відсутня нумерація пунктів і не вказано дату, до якої очікується відповідь.'
+              },
+              {
+                id: 'opt_b2_q3_2',
+                text: 'Просимо поінформувати про: 1) граничний строк подання заявки; 2) вимоги до складу команди; 3) формат проведення заходу. Відповідь просимо надіслати до 16.12.2026.',
+                isCorrect: true,
+                feedback: 'Правильно! Подано всі три пункти запиту в чіткій нумерації та вказано конкретний строк відповіді — до 16.12.2026.'
+              },
+              {
+                id: 'opt_b2_q3_3',
+                text: 'Просимо поінформувати про: 1) граничний строк подання заявки; 2) формат проведення заходу. Відповідь просимо надіслати до 16.12.2026.',
+                feedback: 'Помилка повноти: пропущено важливий пункт про вимоги до складу команди.'
+              },
+              {
+                id: 'opt_b2_q3_4',
+                text: 'Просимо поінформувати про: 1) дату початку хакатону; 2) кількість учасників; 3) місце проведення. Відповідь просимо надіслати до 16.12.2026.',
+                feedback: 'Помилка змісту пунктів: граничний строк заявки підмінено датою початку, а вимоги до складу зведено лише до кількості учасників.'
+              }
+            ]
+          },
+          {
+            id: 'b2_q4',
+            label: '2.4. Завершення та контактний підпис відправника',
+            options: [
+              {
+                id: 'opt_b2_q4_1',
+                text: 'З повагою, Іван',
+                feedback: 'Неповний підпис: зазначено лише ім’я без прізвища, ролі/класу, закладу освіти та контактного телефону.'
+              },
+              {
+                id: 'opt_b2_q4_2',
+                text: 'З повагою, Олександр Коваленко, координатор команди 11-А класу Ліцею № 1, тел.: +38 (000) 000-00-00',
+                isCorrect: true,
+                feedback: 'Правильно! Повний підпис містить формулу ввічливості, ім’я та прізвище, роль і заклад освіти, а також контактний телефон.'
+              },
+              {
+                id: 'opt_b2_q4_3',
+                text: 'З повагою, Олександр Коваленко, координатор команди 11-А класу Ліцею № 1.',
+                feedback: 'Помилка повноти реквізитів: відсутні контактні дані (телефон) для зворотного зв’язку.'
+              },
+              {
+                id: 'opt_b2_q4_4',
+                text: 'З повагою, Олександр Коваленко, учень 11-А класу, тел.: +38 (000) 000-00-00',
+                feedback: 'Неточно вказано статус: не зазначено роль координатора команди та назву закладу освіти.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'block3',
+        number: 3,
+        title: 'Блок 3. Конструктор ділового електронного листа-відповіді',
+        shortTitle: '3. Складання електронного листа-відповіді та етикет',
+        maxPoints: 4,
+        description: 'Складіть лист-відповідь на запит від 13.12.2026 щодо участі учнів 11 класу в обласному хакатоні з цифрової грамотності та додайте файл програми заходу.',
+        sourceBoxTitle: 'Вхідні дані та факти для підготовки відповіді:',
+        sourceText: 'Вхідний лист від 13.12.2026 із темою «Запит щодо участі учнів 11 класу в обласному хакатоні з цифрової грамотності». Факти для відповіді: 1) заявки приймаються до 18.12.2026 включно; 2) склад команди — до 4 учнів та 1 керівник; 3) відбірковий етап відбудеться в онлайн-форматі. До листа додається файл Programa_Hakaton_2026.pdf.',
+        questions: [
+          {
+            id: 'b3_q1',
+            label: '3.1. Тема листа-відповіді (збереження ланцюжка)',
+            options: [
+              {
+                id: 'opt_b3_q1_1',
+                text: 'Fwd: Запит щодо участі учнів 11 класу в обласному хакатоні з цифрової грамотності',
+                feedback: 'Помилка префікса: «Fwd:» означає пересилання листа, а для відповіді в ланцюжку використовується «Re:».'
+              },
+              {
+                id: 'opt_b3_q1_2',
+                text: 'Re: Запит щодо участі учнів 11 класу в обласному хакатоні з цифрової грамотності',
+                isCorrect: true,
+                feedback: 'Правильно! Префікс «Re:» і збереження початкової теми утримують запит та відповідь в одному ланцюжку листування.'
+              },
+              {
+                id: 'opt_b3_q1_3',
+                text: 'Відповідь',
+                feedback: 'Неінформативна тема: однослівна тема «Відповідь» не розкриває змісту й розриває ланцюжок переписки.'
+              },
+              {
+                id: 'opt_b3_q1_4',
+                text: 'Re: Програма та умови участі в обласному хакатоні з цифрової грамотності',
+                feedback: 'Змінено вихідну тему: формулювання теми листа-відповіді не відповідає темі вхідного запиту.'
+              }
+            ]
+          },
+          {
+            id: 'b3_q2',
+            label: '3.2. Початок листа-відповіді (посилання на запит)',
+            options: [
+              {
+                id: 'opt_b3_q2_1',
+                text: 'Шановний Олександре Олексійовичу! Повідомляємо основні умови участі в обласному хакатоні:',
+                feedback: 'Відсутнє посилання на запит: у відповіді варто зазначити, на який саме запит і від якої дати (13.12.2026) ви відповідаєте.'
+              },
+              {
+                id: 'opt_b3_q2_2',
+                text: 'Шановний Олександре Олексійовичу! У відповідь на Ваш запит від 13.12.2026 повідомляємо необхідну інформацію:',
+                isCorrect: true,
+                feedback: 'Правильно! Використано ввічливе звертання на ім’я та по батькові й чітко вказано дату вхідного запиту — 13.12.2026.'
+              },
+              {
+                id: 'opt_b3_q2_3',
+                text: 'Шановний Олександре Олексійовичу! У відповідь на Ваш запит повідомляємо необхідну інформацію:',
+                feedback: 'Неповна точність: у посиланні на вхідний запит пропущено його дату (13.12.2026).'
+              },
+              {
+                id: 'opt_b3_q2_4',
+                text: 'Добрий день, Олександре! Надсилаємо інформацію щодо запиту про участь у хакатоні:',
+                feedback: 'Помилка етикету й точності: звертання лише на ім’я менш коректне для ділової переписки, а дата запиту відсутня.'
+              }
+            ]
+          },
+          {
+            id: 'b3_q3',
+            label: '3.3. Основна частина відповіді (за фактами з умови)',
+            options: [
+              {
+                id: 'opt_b3_q3_1',
+                text: '1) заявки приймаються до 18.12.2026 включно; 2) відбірковий етап відбудеться в онлайн-форматі.',
+                feedback: 'Неповна відповідь: надано відповідь лише на два пункти із трьох — пропущено склад команди (до 4 учнів та 1 керівник).'
+              },
+              {
+                id: 'opt_b3_q3_2',
+                text: '1) заявки приймаються до 18.12.2026 включно; 2) склад команди — до 4 учнів та 1 керівник; 3) відбірковий етап відбудеться в онлайн-форматі.',
+                isCorrect: true,
+                feedback: 'Правильно! Усі три факти точно відповідають вхідним даним і подані в правильному порядку за пунктами.'
+              },
+              {
+                id: 'opt_b3_q3_3',
+                text: '1) заявки приймаються до 16.12.2026; 2) склад команди — до 4 учнів та 1 керівник; 3) відбірковий етап відбудеться в очному форматі.',
+                feedback: 'Помилка фактичної точності: за умовою заявки приймаються до 18.12.2026 включно, а відбірковий етап проходить в онлайн-форматі.'
+              },
+              {
+                id: 'opt_b3_q3_4',
+                text: '1) відбірковий етап відбудеться в онлайн-форматі; 2) заявки приймаються до 18.12.2026 включно; 3) склад команди — до 4 учнів та 1 керівник.',
+                feedback: 'Порушено порядок пунктів: відповіді мають відповідати послідовності запитань у запиті (строк → склад команди → формат).'
+              }
+            ]
+          },
+          {
+            id: 'b3_q4',
+            label: '3.4. Повідомлення про прикріплений файл',
+            options: [
+              {
+                id: 'opt_b3_q4_1',
+                text: 'Детальну програму заходу додаємо у вкладенні (файл документ_новий_2.docx). З повагою, оргкомітет заходу.',
+                feedback: 'Помилка іменування файлу та формату: замість зрозумілої назви у форматі PDF вказано випадкове ім’я «документ_новий_2.docx».'
+              },
+              {
+                id: 'opt_b3_q4_2',
+                text: 'Детальну програму заходу додаємо у вкладенні (файл Programa_Hakaton_2026.pdf). З повагою, оргкомітет заходу.',
+                isCorrect: true,
+                feedback: 'Правильно! У тексті вказано наявність вкладення, коректну назву файла та формат PDF.'
+              },
+              {
+                id: 'opt_b3_q4_3',
+                text: 'Детальну програму заходу додаємо у вкладенні до цього листа. З повагою, оргкомітет заходу.',
+                feedback: 'Неповна інформативність: не вказано конкретну назву та формат прикріпленого файла (Programa_Hakaton_2026.pdf).'
+              },
+              {
+                id: 'opt_b3_q4_4',
+                text: 'Усі деталі проведення заходу наведено вище у тексті листа. З повагою, оргкомітет заходу.',
+                feedback: 'Помилка повноти: за умовою до листа додається файл програми заходу, про що потрібно зазначити в тексті.'
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
+    let shuffledTasks = [];
+    const userAnswers = {};
+    let isSubmitted = false;
+    let evaluationSnapshot = null;
+    let latestCertData = null;
+
+    function fisherYatesShuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildShuffledTasks() {
+      shuffledTasks = TASKS_DATA.map((block) => ({
+        ...block,
+        questions: block.questions.map((q) => ({
+          ...q,
+          options: fisherYatesShuffle(q.options)
+        }))
+      }));
+    }
+
+    function sanitizeToken(value) {
+      if (!value) return '';
+      return String(value)
+        .trim()
+        .replace(/[\\/:*?"<>|]/g, '')
+        .replace(/\s+/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_+|_+$/g, '');
+    }
+
+    function formatDateTimeParts(dateObj) {
+      const d = dateObj || new Date();
+      const yyyy = String(d.getFullYear());
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      return {
+        displayDate: `${dd}.${mm}.${yyyy}`,
+        isoDate: `${yyyy}-${mm}-${dd}`,
+        hmColon: `${hh}:${min}`,
+        hmsDash: `${hh}-${min}-${ss}`
+      };
+    }
+
+    function buildSubjectAndFilename(studentName, group, percent, dateObj) {
+      const parts = formatDateTimeParts(dateObj);
+      const cleanWork = sanitizeToken(WORK_CODE) || 'DO-02';
+      const cleanGroup = sanitizeToken(group) || 'Без_розділу';
+      const cleanName = sanitizeToken(studentName) || 'Учень';
+      const cleanPercent = `${Math.round(percent)}%`;
+
+      const emailSubject = `${cleanWork}_${cleanGroup}_${cleanName}_${cleanPercent}_${parts.isoDate}_${parts.hmColon}`;
+      const filename = `${cleanWork}_${cleanGroup}_${cleanName}_${cleanPercent}_${parts.isoDate}_${parts.hmsDash}.png`;
+      return { emailSubject, filename, displayDate: parts.displayDate };
+    }
+
+    function isAllowedTeacherEmail(email) {
+      const normalized = String(email || '').trim().toLowerCase();
+      return ALLOWED_TEACHER_EMAILS.some((item) => item.toLowerCase() === normalized);
+    }
+
+    function syncTeacherSelectors(email, sourceSelectId) {
+      const normalized = String(email || '').trim().toLowerCase();
+      const matched = ALLOWED_TEACHER_EMAILS.find((item) => item.toLowerCase() === normalized) || '';
+
+      const regSelect = document.getElementById('input-teacher-email');
+      const certSelect = document.getElementById('cert-teacher-email');
+
+      if (regSelect && sourceSelectId !== 'input-teacher-email') {
+        regSelect.value = matched;
+      }
+      if (certSelect && sourceSelectId !== 'cert-teacher-email') {
+        certSelect.value = matched;
+      }
+      if (latestCertData) {
+        latestCertData.teacherEmail = matched;
+      }
+      if (matched) {
+        safeSetStorage(TEACHER_EMAIL_STORAGE_KEY, matched);
+      }
+    }
+
+    function safeGetStorage(key) {
+      try {
+        return window.localStorage ? window.localStorage.getItem(key) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function safeSetStorage(key, value) {
+      try {
+        if (window.localStorage) {
+          window.localStorage.setItem(key, value);
+        }
+      } catch (e) {
+        // Ігноруємо обмеження sandbox/iframe
+      }
+    }
+
+    function initTeacherEmailFromUrlOrStorage() {
+      const emailSelect = document.getElementById('input-teacher-email');
+      if (!emailSelect) return;
+
+      let urlEmail = '';
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        urlEmail = (params.get('teacher') || params.get('email') || '').trim();
+      } catch (e) {
+        urlEmail = '';
+      }
+
+      if (urlEmail && isAllowedTeacherEmail(urlEmail)) {
+        syncTeacherSelectors(urlEmail);
+        return;
+      }
+
+      const savedEmail = safeGetStorage(TEACHER_EMAIL_STORAGE_KEY);
+      if (savedEmail && isAllowedTeacherEmail(savedEmail)) {
+        syncTeacherSelectors(savedEmail);
+      }
+    }
+
+    function showMessage(text, type = 'error') {
+      const box = document.getElementById('message-box');
+      if (!box) return;
+      box.textContent = text;
+      box.classList.remove(
+        'hidden',
+        'bg-rose-50',
+        'border-rose-300',
+        'text-rose-900',
+        'bg-emerald-50',
+        'border-emerald-300',
+        'text-emerald-900',
+        'bg-amber-50',
+        'border-amber-300',
+        'text-amber-900'
+      );
+      if (type === 'success') {
+        box.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+      } else if (type === 'warning') {
+        box.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-900');
+      } else {
+        box.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+      }
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function hideMessage() {
+      const box = document.getElementById('message-box');
+      if (box) box.classList.add('hidden');
+    }
+
+    function showRegistrationError(text) {
+      const errBox = document.getElementById('registration-error-box');
+      if (!errBox) return;
+      errBox.textContent = text;
+      errBox.classList.remove('hidden');
+      errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function hideRegistrationError() {
+      const errBox = document.getElementById('registration-error-box');
+      if (errBox) errBox.classList.add('hidden');
+    }
+
+    function showSendStatus(text, state = 'info') {
+      const banner = document.getElementById('send-status-banner');
+      if (!banner) return;
+
+      banner.classList.remove(
+        'hidden',
+        'bg-blue-50',
+        'border-blue-300',
+        'text-blue-950',
+        'bg-emerald-50',
+        'border-emerald-400',
+        'text-emerald-950',
+        'bg-rose-50',
+        'border-rose-400',
+        'text-rose-950'
+      );
+
+      if (state === 'success') {
+        banner.classList.add('bg-emerald-50', 'border-emerald-400', 'text-emerald-950');
+      } else if (state === 'error') {
+        banner.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-950');
+      } else {
+        banner.classList.add('bg-blue-50', 'border-blue-300', 'text-blue-950');
+      }
+
+      banner.textContent = text;
+      banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function updateProgressCounter() {
+      const counter = document.getElementById('progress-counter');
+      if (!counter) return;
+      const count = Object.keys(userAnswers).length;
+      counter.textContent = `Обрано елементів: ${count} із 12`;
+    }
+
+    function getSelectedText(questionId, placeholder) {
+      const optId = userAnswers[questionId];
+      if (!optId) {
+        return `<span class="text-slate-400 italic">[${placeholder}]</span>`;
+      }
+      for (const block of shuffledTasks) {
+        for (const q of block.questions) {
+          if (q.id === questionId) {
+            const found = q.options.find((o) => o.id === optId);
+            if (found) {
+              return `<span class="text-slate-900 font-medium">${found.text}</span>`;
+            }
+          }
+        }
+      }
+      return `<span class="text-slate-400 italic">[${placeholder}]</span>`;
+    }
+
+    function updateLivePreview() {
+      const p1 = document.getElementById('live-preview-block1');
+      const p2 = document.getElementById('live-preview-block2');
+      const p3 = document.getElementById('live-preview-block3');
+
+      if (p1) {
+        p1.innerHTML = `
+          <p>${getSelectedText('b1_q1', '1.1. Вітання')} ${getSelectedText('b1_q2', '1.2. Підстава та мета')} ${getSelectedText('b1_q3', '1.3. Перелік питань')} ${getSelectedText('b1_q4', '1.4. Строк і подяка')}</p>
+        `;
+      }
+
+      if (p2) {
+        p2.innerHTML = `
+          <p class="pb-1.5 border-b border-blue-200/70"><strong>Тема:</strong> ${getSelectedText('b2_q1', '2.1. Тема листа')}</p>
+          <p>${getSelectedText('b2_q2', '2.2. Вступ (підстава)')} ${getSelectedText('b2_q3', '2.3. Основна частина і строк')}</p>
+          <p class="pt-1 text-slate-700">${getSelectedText('b2_q4', '2.4. Підпис і контакти')}</p>
+        `;
+      }
+
+      if (p3) {
+        p3.innerHTML = `
+          <p class="pb-1.5 border-b border-emerald-200/70"><strong>Тема:</strong> ${getSelectedText('b3_q1', '3.1. Тема відповіді')}</p>
+          <p>${getSelectedText('b3_q2', '3.2. Посилання на запит')} ${getSelectedText('b3_q3', '3.3. Відповіді за пунктами')}</p>
+          <p class="pt-1 text-slate-700">${getSelectedText('b3_q4', '3.4. Повідомлення про вкладення')}</p>
+        `;
+      }
+    }
+
+    function getAchievementLevel(score) {
+      if (score >= 10) return 'Високий рівень';
+      if (score >= 7) return 'Достатній рівень';
+      if (score >= 4) return 'Середній рівень';
+      return 'Початковий рівень';
+    }
+
+    function getModuleSkillStatus(score, maxPoints) {
+      if (score === maxPoints) return 'Сформовано на високому рівні';
+      if (score >= 3) return 'Сформовано на достатньому рівні';
+      if (score >= 2) return 'Потребує додаткового тренування';
+      return 'Потрібне повторне опрацювання теми';
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('tasks-container');
+      if (!container) return;
+      container.innerHTML = '';
+
+      shuffledTasks.forEach((block) => {
+        const section = document.createElement('section');
+        section.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-5';
+
+        let questionsHtml = '';
+        block.questions.forEach((q) => {
+          const selectedOptId = userAnswers[q.id];
+          const chosenOption = q.options.find((o) => o.id === selectedOptId);
+          const isQuestionCorrect = Boolean(chosenOption && chosenOption.isCorrect);
+
+          let optionsHtml = '';
+          q.options.forEach((opt, optIdx) => {
+            const letter = OPTION_LETTERS[optIdx] || '';
+            const isSelected = selectedOptId === opt.id;
+            let stateClasses = 'border-slate-200 bg-white';
+            let badgeClasses = 'bg-slate-100 text-slate-700';
+
+            if (!isSubmitted) {
+              if (isSelected) {
+                stateClasses = 'option-selected';
+                badgeClasses = 'bg-blue-700 text-white';
+              }
+            } else {
+              stateClasses += ' disabled-option cursor-default';
+              if (opt.isCorrect) {
+                stateClasses = 'border-emerald-500 bg-emerald-50/70 disabled-option cursor-default';
+                badgeClasses = 'bg-emerald-700 text-white';
+              } else if (isSelected && !opt.isCorrect) {
+                stateClasses = 'border-rose-500 bg-rose-50/70 disabled-option cursor-default';
+                badgeClasses = 'bg-rose-700 text-white';
+              }
+            }
+
+            optionsHtml += `
+              <button
+                type="button"
+                data-qid="${q.id}"
+                data-oid="${opt.id}"
+                ${isSubmitted ? 'disabled' : ''}
+                class="option-card w-full text-left rounded-xl border p-3.5 flex items-start gap-3 ${stateClasses} ${isSubmitted ? '' : 'cursor-pointer'}"
+              >
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-extrabold shrink-0 mt-0.5 ${badgeClasses}">
+                  ${letter}
+                </span>
+                <span class="text-xs sm:text-sm text-slate-800 leading-relaxed">${opt.text}</span>
+              </button>
+            `;
+          });
+
+          let feedbackHtml = '';
+          if (isSubmitted) {
+            const correctIdx = q.options.findIndex((o) => o.isCorrect);
+            const correctLetter = OPTION_LETTERS[correctIdx] || '';
+            const chosenIdx = q.options.findIndex((o) => o.id === selectedOptId);
+            const chosenLetter = OPTION_LETTERS[chosenIdx] || '';
+            const specificFeedback = chosenOption ? chosenOption.feedback : '';
+            const correctOptionObj = q.options[correctIdx];
+
+            feedbackHtml = `
+              <div class="mt-3 rounded-xl p-3.5 text-xs sm:text-sm leading-relaxed border ${
+                isQuestionCorrect
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : 'bg-rose-50 border-rose-300 text-rose-950'
+              }">
+                <div class="font-bold mb-1">
+                  ${
+                    isQuestionCorrect
+                      ? `✓ Вибір правильний — варіант ${correctLetter} (+1 бал)`
+                      : `✕ Помилка у виборі (обрано варіант ${chosenLetter}, 0 балів)`
+                  }
+                </div>
+                <div>${specificFeedback}</div>
+                ${
+                  !isQuestionCorrect && correctOptionObj
+                    ? `<div class="mt-2 pt-2 border-t border-rose-200/80 text-emerald-900 font-medium">
+                        <strong>Еталонний варіант (${correctLetter}):</strong> «${correctOptionObj.text}»
+                      </div>`
+                    : ''
+                }
+              </div>
+            `;
+          }
+
+          questionsHtml += `
+            <div class="rounded-xl border border-slate-200/90 bg-slate-50/50 p-4 sm:p-5">
+              <div class="text-sm sm:text-base font-bold text-slate-900 mb-3">${q.label}</div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                ${optionsHtml}
+              </div>
+              ${feedbackHtml}
+            </div>
+          `;
+        });
+
+        section.innerHTML = `
+          <div class="border-b border-slate-100 pb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">${block.title}</h2>
+              <span class="text-xs font-bold text-blue-800 bg-blue-50 border border-blue-200 px-3 py-1 rounded-full">
+                Максимум: ${block.maxPoints} бали
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">${block.description}</p>
+            <div class="mt-3 rounded-xl bg-amber-50/80 border border-amber-200/90 p-3.5 text-xs sm:text-sm text-slate-800">
+              <div class="font-bold text-amber-950 mb-1">${block.sourceBoxTitle}</div>
+              <div class="leading-relaxed">${block.sourceText}</div>
+            </div>
+          </div>
+          <div class="space-y-4">
+            ${questionsHtml}
+          </div>
+        `;
+
+        container.appendChild(section);
+      });
+
+      if (!isSubmitted) {
+        container.querySelectorAll('button[data-qid]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const qid = btn.getAttribute('data-qid');
+            const oid = btn.getAttribute('data-oid');
+            userAnswers[qid] = oid;
+            hideMessage();
+            updateProgressCounter();
+            updateLivePreview();
+            renderTasks();
+          });
+        });
+      }
+    }
+
+    function computeEvaluation() {
+      const dirScores = [0, 0, 0];
+      const mistakesList = [];
+      const details = [];
+
+      shuffledTasks.forEach((block, bIdx) => {
+        block.questions.forEach((q) => {
+          const chosenIdx = q.options.findIndex((o) => o.id === userAnswers[q.id]);
+          const selectedOpt = chosenIdx >= 0 ? q.options[chosenIdx] : null;
+          const correctIdx = q.options.findIndex((o) => o.isCorrect);
+          const correctOpt = correctIdx >= 0 ? q.options[correctIdx] : null;
+          const isCorrect = Boolean(selectedOpt && selectedOpt.isCorrect);
+
+          if (isCorrect) {
+            dirScores[bIdx] += 1;
+          } else if (selectedOpt && correctOpt) {
+            mistakesList.push({
+              blockTitle: block.shortTitle,
+              questionLabel: q.label,
+              chosenLetter: OPTION_LETTERS[chosenIdx] || '',
+              chosenText: selectedOpt.text,
+              explanation: selectedOpt.feedback,
+              correctLetter: OPTION_LETTERS[correctIdx] || '',
+              correctText: correctOpt.text
+            });
+          }
+
+          details.push({
+            block: block.shortTitle,
+            questionId: q.id,
+            questionLabel: q.label,
+            selectedOption: selectedOpt ? selectedOpt.text : '',
+            isCorrect,
+            points: isCorrect ? 1 : 0
+          });
+        });
+      });
+
+      const totalScore = dirScores[0] + dirScores[1] + dirScores[2];
+      const percent = Math.round((totalScore / 12) * 100);
+      const level = getAchievementLevel(totalScore);
+
+      return { dirScores, mistakesList, details, totalScore, percent, level };
+    }
+
+    function renderMistakesReview(mistakesList) {
+      const mistakesWrapper = document.getElementById('mistakes-review-wrapper');
+      if (!mistakesWrapper) return;
+
+      if (mistakesList.length === 0) {
+        mistakesWrapper.innerHTML = `
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 font-medium">
+            <strong>Бездоганний результат!</strong> Усі 12 елементів ділового листування підібрано правильно, помилок не виявлено.
+          </div>
+        `;
+        return;
+      }
+
+      const itemsHtml = mistakesList
+        .map(
+          (m, i) => `
+          <div class="rounded-xl border border-rose-200 bg-rose-50/50 p-4 space-y-2 text-xs sm:text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-slate-900">${i + 1}. ${m.questionLabel}</span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">${m.blockTitle}</span>
+            </div>
+            <div class="text-rose-900">
+              <strong>Ваш вибір (${m.chosenLetter}):</strong> «${m.chosenText}»
+            </div>
+            <div class="text-slate-800 bg-white/90 border border-rose-200/80 rounded-lg p-2.5 leading-relaxed">
+              <strong>Пояснення помилки:</strong> ${m.explanation}
+            </div>
+            <div class="text-emerald-900 font-medium">
+              <strong>Правильний варіант (${m.correctLetter}):</strong> «${m.correctText}»
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      mistakesWrapper.innerHTML = `
+        <h3 class="text-base font-bold text-rose-900 mb-3">
+          Розбір допущених помилок (${mistakesList.length} із 12 кроків):
+        </h3>
+        <div class="space-y-3">${itemsHtml}</div>
+      `;
+    }
+
+    function drawCertificateCanvas(certData) {
+      const canvas = document.getElementById('certificate-canvas');
+      if (!canvas || !certData) return;
+
+      canvas.width = 1200;
+      canvas.height = 820;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(46, 46, canvas.width - 92, canvas.height - 92);
+
+      ctx.fillStyle = '#172554';
+      ctx.fillRect(46, 46, canvas.width - 92, 130);
+
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = 'bold 18px Inter, sans-serif';
+      ctx.fillText('ОСВІТНІЙ КУРС «ОСНОВИ ЕЛЕКТРОННОГО ДОКУМЕНТООБІГУ» • 10–11 КЛАСИ', 84, 92);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 38px Inter, sans-serif';
+      ctx.fillText('СЕРТИФІКАТ ПРО ВИКОНАННЯ ПРАКТИЧНОЇ РОБОТИ', 84, 145);
+
+      ctx.fillStyle = '#eff6ff';
+      ctx.fillRect(900, 205, 220, 128);
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(900, 205, 220, 128);
+
+      ctx.fillStyle = '#1e40af';
+      ctx.font = 'bold 15px Inter, sans-serif';
+      ctx.fillText('ПІДСУМКОВИЙ БАЛ', 925, 234);
+
+      ctx.fillStyle = '#172554';
+      ctx.font = '800 40px Inter, sans-serif';
+      ctx.fillText(`${certData.totalScore}/12 (${certData.percent}%)`, 916, 282);
+
+      ctx.fillStyle = '#047857';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText(certData.level, 935, 316);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText('ЦИМ ЗАСВІДЧУЄТЬСЯ, ЩО', 84, 235);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 34px Inter, sans-serif';
+      ctx.fillText(certData.studentName, 84, 280);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '500 20px Inter, sans-serif';
+      ctx.fillText(`клас / група: ${certData.group}  •  код роботи: ${certData.workCode}`, 84, 320);
+
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = 'bold 20px Inter, sans-serif';
+      ctx.fillText('«Стиль ділового листування. Логічні елементи тексту та порядок його викладення»', 84, 355);
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(84, 395, 1036, 46);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(84, 395, 1036, 46);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 17px Inter, sans-serif';
+      ctx.fillText('Напрям / модуль практичної роботи', 104, 424);
+      ctx.fillText('Бали', 630, 424);
+      ctx.fillText('Рівень сформованості навички', 740, 424);
+
+      certData.breakdownRows.forEach((row, idx) => {
+        const y = 441 + idx * 58;
+        ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+        ctx.fillRect(84, y, 1036, 58);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.strokeRect(84, y, 1036, 58);
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '600 17px Inter, sans-serif';
+        ctx.fillText(row.title, 104, y + 35);
+
+        ctx.fillStyle = '#1e3a8a';
+        ctx.font = 'bold 18px Inter, sans-serif';
+        ctx.fillText(row.score, 632, y + 35);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '500 16px Inter, sans-serif';
+        ctx.fillText(row.status, 740, y + 35);
+      });
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(84, 675);
+      ctx.lineTo(1120, 675);
+      ctx.stroke();
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 16px Inter, sans-serif';
+      ctx.fillText(`Дата видачі: ${certData.displayDate}   •   Код перевірки: ${certData.verifyCode}`, 84, 715);
+
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText('Узгоджено з вимогами чинних стандартів України', 735, 715);
+    }
+
+    function handleSubmitAnswers() {
+      const answeredCount = Object.keys(userAnswers).length;
+      if (answeredCount < 12) {
+        showMessage(
+          `Ви обрали лише ${answeredCount} із 12 елементів. Завершіть конструювання всіх трьох документів перед натисканням «Готово».`,
+          'warning'
+        );
+        return;
+      }
+
+      hideMessage();
+      isSubmitted = true;
+      evaluationSnapshot = computeEvaluation();
+      renderTasks();
+      renderMistakesReview(evaluationSnapshot.mistakesList);
+
+      document.getElementById('summary-grade').textContent = `${evaluationSnapshot.totalScore} / 12`;
+      document.getElementById('summary-level').textContent = evaluationSnapshot.level;
+      document.getElementById('summary-percent').textContent = `${evaluationSnapshot.percent}% правильних рішень`;
+
+      const regSection = document.getElementById('registration-modal-section');
+      if (regSection) {
+        regSection.classList.remove('hidden');
+        hideRegistrationError();
+        regSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const groupInput = document.getElementById('input-student-group');
+        if (groupInput && !groupInput.value.trim()) {
+          groupInput.focus();
+        }
+      }
+    }
+
+    function handleRegistrationSubmit(event) {
+      if (event) event.preventDefault();
+
+      if (!evaluationSnapshot) {
+        showRegistrationError('Спочатку завершіть виконання завдань і натисніть кнопку «Готово».');
+        return;
+      }
+
+      const groupInput = document.getElementById('input-student-group');
+      const nameInput = document.getElementById('input-student-name');
+      const emailSelect = document.getElementById('input-teacher-email');
+
+      const studentGroup = groupInput ? groupInput.value.trim() : '';
+      const studentName = nameInput ? nameInput.value.trim() : '';
+      const teacherEmail = emailSelect ? emailSelect.value.trim() : '';
+
+      if (!studentGroup || !studentName) {
+        showRegistrationError('Обов’язково заповніть «Клас / навчальна група» та «Прізвище та ім’я учня / учениці».');
+        if (!studentGroup && groupInput) groupInput.focus();
+        else if (!studentName && nameInput) nameInput.focus();
+        return;
+      }
+
+      if (teacherEmail) {
+        if (!isAllowedTeacherEmail(teacherEmail)) {
+          showRegistrationError('Обраний адресат відсутній у списку вчителів.');
+          if (emailSelect) emailSelect.focus();
+          return;
+        }
+        syncTeacherSelectors(teacherEmail);
+      }
+
+      hideRegistrationError();
+
+      const now = new Date();
+      const { emailSubject, filename, displayDate } = buildSubjectAndFilename(
+        studentName,
+        studentGroup,
+        evaluationSnapshot.percent,
+        now
+      );
+      const codeSuffix = String(
+        Math.abs((studentName.length * 137 + evaluationSnapshot.totalScore * 53 + now.getMinutes() * 17) % 9000) + 1000
+      );
+      const verifyCode = `DO02-${evaluationSnapshot.totalScore}B-${codeSuffix}`;
+
+      const breakdownRows = shuffledTasks.map((block, idx) => ({
+        title: block.shortTitle,
+        score: `${evaluationSnapshot.dirScores[idx]} / ${block.maxPoints}`,
+        status: getModuleSkillStatus(evaluationSnapshot.dirScores[idx], block.maxPoints)
+      }));
+
+      latestCertData = {
+        workCode: WORK_CODE,
+        studentName,
+        group: studentGroup,
+        teacherEmail,
+        totalScore: evaluationSnapshot.totalScore,
+        percent: evaluationSnapshot.percent,
+        level: evaluationSnapshot.level,
+        displayDate,
+        verifyCode,
+        emailSubject,
+        filename,
+        breakdownRows,
+        details: evaluationSnapshot.details
+      };
+
+      syncTeacherSelectors(teacherEmail);
+
+      document.getElementById('cert-score').textContent = `${latestCertData.totalScore} / 12`;
+      document.getElementById('cert-level-badge').textContent = latestCertData.level;
+      document.getElementById('cert-student-name').textContent = latestCertData.studentName;
+      document.getElementById('cert-student-class').textContent = latestCertData.group;
+      document.getElementById('cert-date').textContent = latestCertData.displayDate;
+      document.getElementById('cert-code').textContent = latestCertData.verifyCode;
+
+      const breakdownBody = document.getElementById('cert-breakdown-body');
+      breakdownBody.innerHTML = '';
+      breakdownRows.forEach((row) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2.5 px-3.5 font-medium text-slate-800">${row.title}</td>
+          <td class="py-2.5 px-3.5 text-center font-bold text-blue-900">${row.score}</td>
+          <td class="py-2.5 px-3.5 text-slate-600">${row.status}</td>
+        `;
+        breakdownBody.appendChild(tr);
+      });
+
+      drawCertificateCanvas(latestCertData);
+
+      const resultsSection = document.getElementById('results-section');
+      resultsSection.classList.remove('hidden');
+      resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function estimateBase64DecodedBytes(base64Str) {
+      const clean = String(base64Str || '').replace(/^data:[^;]+;base64,/, '').trim();
+      if (!clean) return 0;
+      const padding = clean.endsWith('==') ? 2 : (clean.endsWith('=') ? 1 : 0);
+      return Math.max(0, Math.floor((clean.length * 3) / 4) - padding);
+    }
+
+    function buildCertificateEmailBody(certData, evaluation) {
+      const details = Array.isArray(evaluation && evaluation.details) ? evaluation.details : [];
+      const breakdown = Array.isArray(certData && certData.breakdownRows) ? certData.breakdownRows : [];
+
+      const lines = [
+        `Код роботи: ${certData.workCode || WORK_CODE}`,
+        `Учень / учениця: ${certData.studentName}`,
+        `Клас / група: ${certData.group}`,
+        `Результат: ${evaluation.totalScore} / 12 (${evaluation.percent}%) — ${evaluation.level}`,
+        `Дата формування: ${certData.displayDate}`,
+        `Код перевірки: ${certData.verifyCode}`,
+        `Файл сертифіката: ${certData.filename}`
+      ];
+
+      if (breakdown.length) {
+        lines.push('', 'Напрями практичної роботи:');
+        breakdown.forEach((row) => {
+          lines.push(`• ${row.title}: ${row.score} (${row.status})`);
+        });
+      }
+
+      if (details.length) {
+        lines.push('', 'Деталізація відповідей:');
+        details.forEach((item, idx) => {
+          const label = item.questionLabel || item.label || `Пункт ${idx + 1}`;
+          const verdict = item.isCorrect ? 'правильно' : 'помилка';
+          const chosen = item.selectedOption ? ` — «${item.selectedOption}»` : '';
+          lines.push(`• ${label}: ${verdict}${chosen}`);
+        });
+      }
+
+      return lines.join('\n');
+    }
+
+    function buildCertificateEmailHtml(certData, evaluation) {
+      const details = Array.isArray(evaluation && evaluation.details) ? evaluation.details : [];
+      const breakdown = Array.isArray(certData && certData.breakdownRows) ? certData.breakdownRows : [];
+      const passed = evaluation.percent >= 50;
+      const accentBg = passed ? '#ecfdf5' : '#fef2f2';
+      const accentBorder = passed ? '#059669' : '#dc2626';
+      const accentText = passed ? '#065f46' : '#991b1b';
+
+      const rowsHtml = breakdown.map((row) => `
+        <tr>
+          <td style="padding:8px 10px;border-bottom:1px solid #cbd5e1;font-size:14px;"><strong>${escapeHtml(row.title)}</strong></td>
+          <td style="padding:8px 10px;border-bottom:1px solid #cbd5e1;font-size:14px;text-align:center;"><strong>${escapeHtml(row.score)}</strong></td>
+          <td style="padding:8px 10px;border-bottom:1px solid #cbd5e1;font-size:14px;">${escapeHtml(row.status)}</td>
+        </tr>
+      `).join('');
+
+      const itemsHtml = details.map((item, idx) => {
+        const label = item.questionLabel || item.label || `Пункт ${idx + 1}`;
+        const color = item.isCorrect ? '#047857' : '#b91c1c';
+        const verdict = item.isCorrect ? 'правильно' : 'помилка';
+        const chosen = item.selectedOption ? ` — «${escapeHtml(item.selectedOption)}»` : '';
+        return `<li style="margin:4px 0;font-size:14px;color:#0f172a;"><strong>${escapeHtml(label)}:</strong> <span style="color:${color};font-weight:700;">${verdict}</span>${chosen}</li>`;
+      }).join('');
+
+      return `
+        <div style="font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.6;color:#0f172a;max-width:740px;">
+          <div style="border-top:6px solid #1e3a8a;padding-top:12px;margin-bottom:14px;">
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#1d4ed8;letter-spacing:0.04em;">Практична робота ${escapeHtml(certData.workCode || WORK_CODE)}</div>
+            <h2 style="margin:4px 0 0;font-size:22px;color:#0f172a;">Звіт про виконання практичної роботи</h2>
+          </div>
+
+          <div style="background:${accentBg};border-left:6px solid ${accentBorder};padding:12px 16px;margin-bottom:16px;">
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:${accentText};">Підсумковий результат</div>
+            <div style="font-size:20px;font-weight:800;color:${accentText};margin-top:2px;">
+              ${evaluation.totalScore} / 12 (${evaluation.percent}%) — ${escapeHtml(evaluation.level)}
+            </div>
+          </div>
+
+          <p style="margin:4px 0;"><strong>Учень / учениця:</strong> ${escapeHtml(certData.studentName)}</p>
+          <p style="margin:4px 0;"><strong>Клас / група:</strong> ${escapeHtml(certData.group)}</p>
+          <p style="margin:4px 0;"><strong>Дата формування:</strong> ${escapeHtml(certData.displayDate)}</p>
+          <p style="margin:4px 0;"><strong>Код перевірки:</strong> ${escapeHtml(certData.verifyCode)}</p>
+          <p style="margin:4px 0 16px;"><strong>Файл сертифіката:</strong> ${escapeHtml(certData.filename)}</p>
+
+          <h3 style="font-size:16px;color:#1e3a8a;margin:14px 0 8px;">Результати за напрямами</h3>
+          <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
+            <thead>
+              <tr style="background:#f1f5f9;border-bottom:2px solid #0f172a;">
+                <th style="padding:8px 10px;text-align:left;font-size:14px;">Напрям / модуль</th>
+                <th style="padding:8px 10px;text-align:center;font-size:14px;">Бали</th>
+                <th style="padding:8px 10px;text-align:left;font-size:14px;">Рівень</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+
+          <h3 style="font-size:16px;color:#1e3a8a;margin:14px 0 6px;">Деталізація відповідей</h3>
+          <ul style="margin:0;padding-left:20px;">${itemsHtml}</ul>
+        </div>
+      `;
+    }
+
+    async function sendCertificateToTeacher() {
+      if (!latestCertData || !evaluationSnapshot) {
+        showSendStatus('Спочатку завершіть завдання та заповніть реєстраційні дані учня.', 'error');
+        return;
+      }
+
+      const certSelect = document.getElementById('cert-teacher-email');
+      const regSelect = document.getElementById('input-teacher-email');
+      const nameInput = document.getElementById('input-student-name');
+      const groupInput = document.getElementById('input-student-group');
+
+      const studentName = (nameInput ? nameInput.value.trim() : '') || latestCertData.studentName;
+      const studentGroup = (groupInput ? groupInput.value.trim() : '') || latestCertData.group;
+      const teacherEmail =
+        (certSelect ? certSelect.value.trim() : '') ||
+        (regSelect ? regSelect.value.trim() : '') ||
+        latestCertData.teacherEmail;
+
+      if (!studentName || !studentGroup) {
+        showSendStatus('Помилка: заповніть прізвище та ім’я учня/учениці й клас/групу перед надсиланням.', 'error');
+        return;
+      }
+
+      if (!teacherEmail) {
+        showSendStatus('Помилка: оберіть адресата-вчителя зі списку перед надсиланням.', 'error');
+        if (certSelect) certSelect.focus();
+        return;
+      }
+
+      if (!isAllowedTeacherEmail(teacherEmail)) {
+        showSendStatus('Помилка: обраний адресат відсутній у списку вчителів.', 'error');
+        if (certSelect) certSelect.focus();
+        return;
+      }
+
+      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('ВСТАВТЕ_URL_ВЕБДОДАТКА_GOOGLE_APPS_SCRIPT')) {
+        showSendStatus(
+          'Помилка конфігурації: у коді не вказано URL вебдодатка Google Apps Script (GAS_WEB_APP_URL).',
+          'error'
+        );
+        return;
+      }
+
+      syncTeacherSelectors(teacherEmail);
+
+      const now = new Date();
+      const { emailSubject, filename, displayDate } = buildSubjectAndFilename(
+        studentName,
+        studentGroup,
+        evaluationSnapshot.percent,
+        now
+      );
+
+      const updatedCertData = {
+        ...latestCertData,
+        studentName,
+        group: studentGroup,
+        teacherEmail,
+        emailSubject,
+        filename,
+        displayDate
+      };
+      latestCertData = updatedCertData;
+
+      drawCertificateCanvas(updatedCertData);
+      const canvas = document.getElementById('certificate-canvas');
+      if (!canvas) {
+        showSendStatus('Помилка: не вдалося отримати полотно сертифіката (canvas).', 'error');
+        return;
+      }
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const imageBase64 = dataUrl.replace(/^data:[^;]+;base64,/, '').trim();
+      if (!imageBase64) {
+        showSendStatus('Помилка: не вдалося підготувати зображення сертифіката (imageBase64).', 'error');
+        return;
+      }
+      if (estimateBase64DecodedBytes(imageBase64) > MAX_TOTAL_BYTES) {
+        showSendStatus('Помилка: розмір файлу сертифіката перевищує 15 МБ.', 'error');
+        return;
+      }
+
+      const payload = {
+        workCode: WORK_CODE,
+        teacherEmail,
+        emailSubject,
+        customBody: buildCertificateEmailBody(updatedCertData, evaluationSnapshot),
+        customHtmlBody: buildCertificateEmailHtml(updatedCertData, evaluationSnapshot),
+        mimeType: 'image/png',
+        filename,
+        imageBase64
+      };
+
+      const btnSend = document.getElementById('btn-send-teacher');
+      if (btnSend) btnSend.disabled = true;
+
+      showSendStatus(`Надсилання сертифіката на адресу ${teacherEmail}...`, 'info');
+
+      try {
+        const response = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} ${response.statusText}`);
+        }
+
+        const rawText = await response.text();
+        let result = null;
+        try {
+          result = JSON.parse(rawText);
+        } catch (parseErr) {
+          throw new Error('Сервер повернув некоректну відповідь формату.');
+        }
+
+        if (result && result.ok === true) {
+          const usedSubject = result.subjectUsed || emailSubject;
+          const usedFile = result.filenameUsed || filename;
+          showSendStatus(
+            `Успішно! Лист із сертифікатом надіслано на адресу ${teacherEmail}. Тема: ${usedSubject}, файл: ${usedFile}.`,
+            'success'
+          );
+        } else {
+          const serverErr =
+            (result && (result.error || result.message)) || 'Сервер відхилив запит без додаткових деталей.';
+          showSendStatus(`Помилка надсилання листа на ${teacherEmail}: ${serverErr}`, 'error');
+        }
+      } catch (err) {
+        const reason = err && err.message ? err.message : 'Невідома мережева помилка.';
+        showSendStatus(
+          `Помилка надсилання сертифіката на адресу ${teacherEmail}. Причина: ${reason}. Перевірте з’єднання з інтернетом та налаштування вебдодатка Google Apps Script.`,
+          'error'
+        );
+      } finally {
+        if (btnSend) btnSend.disabled = false;
+      }
+    }
+
+    function initApp() {
+      const btnSubmit = document.getElementById('btn-submit');
+      const btnReset = document.getElementById('btn-reset');
+      const btnSendTeacher = document.getElementById('btn-send-teacher');
+      const regForm = document.getElementById('registration-form');
+      const regSelect = document.getElementById('input-teacher-email');
+      const certSelect = document.getElementById('cert-teacher-email');
+
+      initTeacherEmailFromUrlOrStorage();
+
+      if (regSelect) {
+        regSelect.addEventListener('change', () => {
+          syncTeacherSelectors(regSelect.value, 'input-teacher-email');
+        });
+      }
+
+      if (certSelect) {
+        certSelect.addEventListener('change', () => {
+          syncTeacherSelectors(certSelect.value, 'cert-teacher-email');
+        });
+      }
+
+      if (btnSubmit) {
+        btnSubmit.addEventListener('click', handleSubmitAnswers);
+      }
+
+      if (regForm) {
+        regForm.addEventListener('submit', handleRegistrationSubmit);
+      }
+
+      if (btnSendTeacher) {
+        btnSendTeacher.addEventListener('click', sendCertificateToTeacher);
+      }
+
+      if (btnReset) {
+        btnReset.addEventListener('click', () => {
+          for (const key in userAnswers) {
+            delete userAnswers[key];
+          }
+          isSubmitted = false;
+          evaluationSnapshot = null;
+          latestCertData = null;
+          hideMessage();
+          hideRegistrationError();
+
+          const regSection = document.getElementById('registration-modal-section');
+          if (regSection) regSection.classList.add('hidden');
+
+          const resultsSection = document.getElementById('results-section');
+          if (resultsSection) resultsSection.classList.add('hidden');
+
+          const statusBanner = document.getElementById('send-status-banner');
+          if (statusBanner) statusBanner.classList.add('hidden');
+
+          buildShuffledTasks();
+          updateProgressCounter();
+          updateLivePreview();
+          renderTasks();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      buildShuffledTasks();
+      renderTasks();
+      updateProgressCounter();
+      updateLivePreview();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
